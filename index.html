@@ -1499,6 +1499,8 @@ function maxBuildable(pn,depth){
   return max===Infinity?0:Math.max(0,max);
 }
 function stockOf(a){ if(G.prospect)return{cls:'b-na',txt:'Ask us',st:'all'};
+  // server v1.37+: the website's own backorder state wins (it already counts reserved stock and parts shared between products)
+  try{var _k=String(pnOf(a)).toLowerCase();if(SH&&SH.boSet&&SH.boSet[_k])return{cls:'b-back',txt:'On Backorder',st:'backorder'};}catch(e){}
   const oh=a.total_on_hand||0;
   if(oh>0){return{cls:'b-in',txt:'In Stock',st:'instock'};}
   const bom=G.boms[a.pn]||[];
@@ -2359,7 +2361,7 @@ async function shopLoad(){
     const auth=PO.staff?{staff_token:await poStaffToken()}:{session:PO.session};
     const [p,r,ad]=await Promise.all([poCall(Object.assign({action:'prices'},auth)),poCall(Object.assign({action:'requests'},auth)),poCall(Object.assign({action:'addresses'},auth)).catch(()=>({addresses:[]}))]);
     SH.addrs=(ad&&ad.addresses)||[];
-    SH.prices=p.prices||{};SH.restock=p.restock||{};SH.offers=p.offers||{promos:[],stocking:null};SH.images=p.images||{};SH.ship=p.shipping||null;SH.express=p.express||null;SH.expState=(p.express===undefined)?'old':(p.express&&p.express.enabled?'on':'off');SH.payMode=p.pay_mode||'prepay';SH.canOrder=!!p.can_order;SH.me=p.me||null;SH.prefix=p.prefix||'';SH.staff=!!p.staff;SH.reqs=r.requests||[];SH.lastShip=r.last_ship_to||null;SH.loaded=true;
+    SH.prices=p.prices||{};SH.restock=p.restock||{};SH.boSet={};(p.backordered||[]).forEach(function(k){SH.boSet[k]=1;});SH.offers=p.offers||{promos:[],stocking:null};SH.images=p.images||{};SH.ship=p.shipping||null;SH.express=p.express||null;SH.expState=(p.express===undefined)?'old':(p.express&&p.express.enabled?'on':'off');SH.payMode=p.pay_mode||'prepay';SH.canOrder=!!p.can_order;SH.me=p.me||null;SH.prefix=p.prefix||'';SH.staff=!!p.staff;SH.reqs=r.requests||[];SH.lastShip=r.last_ship_to||null;SH.loaded=true;
     if(SH.lastShip&&!SH.form.address1){const s=SH.lastShip;Object.assign(SH.form,{name:s.name||'',address1:s.address1||'',address2:s.address2||'',city:s.city||'',province:s.province||'',zip:s.zip||'',country:s.country||'US',phone:s.phone||''});}
   }catch(e){SH.err=e.message||'The shop could not be loaded.';}
   SH.loading=false;shopAfterLoad();shopOfferBar();renderPrice();shopHdr();
